@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My top list</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1+Code:wght@300&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f8f8f6;--ink:#0a0a0a}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f2f2ee}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:300 clamp(24px,4.6vw,52px)/1.3 'M PLUS 1 Code',monospace;letter-spacing:-.03em;padding:4vw 3vw 120px}
+main{max-width:1100px;margin:auto;text-align:justify}
+.item{cursor:pointer;transition:opacity .25s;animation:in .5s both;animation-delay:calc(var(--i)*35ms)}
+.thumb{display:inline-block;width:.85em;height:.85em;object-fit:cover;vertical-align:-.08em;margin-right:.1em;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+sup{font-size:.55em;line-height:0}
+.thumb{transition:width .35s cubic-bezier(.3,1.6,.5,1),height .35s cubic-bezier(.3,1.6,.5,1)}
+.item.pop .thumb{width:2.4em;height:2.4em;vertical-align:middle;margin:0 .15em}
+@keyframes in{from{opacity:0;filter:blur(8px)}}
+nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:var(--ink);padding:5px;border-radius:99px;z-index:3}
+button{font:300 15px 'M PLUS 1 Code',monospace;background:none;color:var(--bg);border:0;border-radius:99px;padding:9px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="list"></main>
+<nav id="nav"></nav>
+<script>
+// EDIT DI SINI. Format: ["Judul", "Pembuat", "gambar (opsional)"]
+// Contoh gambar: "img/cover1.jpg"
+const DATA = {
+  music: [["Blonde","Frank Ocean"],["In Rainbows","Radiohead"],["Vespertine","Björk"],["Discovery","Daft Punk"],["Currents","Tame Impala"],["Melodrama","Lorde"]],
+  films: [["Spirited Away","Hayao Miyazaki"],["In the Mood for Love","Wong Kar-wai"],["Parasite","Bong Joon-ho"],["Lady Bird","Greta Gerwig"],["Perfect Blue","Satoshi Kon"],["Aftersun","Charlotte Wells"]],
+  books: [["Bumi Manusia","Pramoedya Ananta Toer"],["Cantik Itu Luka","Eka Kurniawan"],["Kafka on the Shore","Haruki Murakami"],["The Bell Jar","Sylvia Plath"],["Laut Bercerita","Leila S. Chudori"],["The Stranger","Albert Camus"]],
+  games: [["Journey","thatgamecompany"],["Hades","Supergiant Games"],["Celeste","Maddy Makes Games"],["Outer Wilds","Mobius Digital"],["Stardew Valley","ConcernedApe"],["A Space for the Unbound","Mojiken"]]
+};
+
+const $ = id => document.getElementById(id);
+const list = $("list"), nav = $("nav");
+
+// kotak warna otomatis kalau belum ada gambar
+function swatch(text){
+  let h = 0; for (const c of text) h = (h*31 + c.charCodeAt(0)) % 360;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="hsl(${h},60%,45%)"/><circle cx="${40+h%120}" cy="${60+h%80}" r="70" fill="hsl(${(h+70)%360},75%,70%)"/></svg>`;
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+// jeda sebentar supaya tidak kedip saat teks bergeser
+let last = 0;
+function pop(el){
+  if (el.classList.contains("pop") || Date.now() - last < 350) return;
+  list.querySelector(".pop")?.classList.remove("pop");
+  el.classList.add("pop"); last = Date.now();
+}
+list.onpointerleave = e => {
+  if (e.pointerType === "mouse") list.querySelector(".pop")?.classList.remove("pop");
+};
+
+function show(key){
+  list.textContent = "";
+  DATA[key].forEach(([title, by, img], i) => {
+    const el = document.createElement("span");
+    el.className = "item"; el.tabIndex = 0; el.style.setProperty("--i", i);
+    const pic = new Image();
+    pic.className = "thumb"; pic.alt = ""; pic.src = img || swatch(title);
+    const num = document.createElement("sup");
+    num.textContent = i + 1;
+    el.append(pic, num);
+    el.append(by ? `${title} by ${by}` : title);
+    el.onpointermove = e => { if (e.pointerType === "mouse") pop(el); };
+    el.onclick = () => pop(el);
+    el.onfocus = () => pop(el);
+    list.append(el, " ");
+  });
+  for (const b of nav.children) b.setAttribute("aria-pressed", b.textContent === key);
+  scrollTo(0, 0);
+}
+
+for (const key of Object.keys(DATA)){
+  const b = document.createElement("button");
+  b.textContent = key; b.onclick = () => show(key);
+  nav.append(b);
+}
+show("music");
+</script>
+<aside id="ed" hidden>
+  <input id="q" type="search" placeholder="cari judul, lalu Enter">
+  <div id="res"></div>
+  <div id="mine"></div>
+  <button id="dl">Download data.json</button>
+</aside>
+<style>
+#ed{position:fixed;inset:0 0 0 auto;width:min(360px,100%);overflow:auto;background:var(--bg);border-left:1px solid var(--ink);padding:14px 14px 90px;font-size:14px;z-index:2;letter-spacing:0;text-align:left}
+#ed input{font:inherit;width:100%;min-width:0;padding:7px;background:none;color:inherit;border:1px solid #8886}
+#ed .row{display:flex;gap:6px;align-items:center;margin-top:8px}
+#ed img{width:44px;height:44px;object-fit:cover}
+#ed button{font-size:13px;background:var(--ink);color:var(--bg)}
+#res{margin-bottom:20px}
+@media (min-width:900px){body.editing{padding-right:380px}}
+</style>
+<script>
+(async () => {
+  const EDIT = new URLSearchParams(location.search).has("edit");
+  const tab = () => nav.querySelector("[aria-pressed=true]").textContent;
+  try { const r = await fetch("data.json", {cache:"no-store"}); if (r.ok) Object.assign(DATA, await r.json()); } catch {}
+  if (EDIT) try { Object.assign(DATA, JSON.parse(localStorage.getItem("toplist"))); } catch {}
+  show(tab());
+  if (!EDIT) return;
+  $("ed").hidden = false; document.body.classList.add("editing");
+
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+  const save = () => { try { localStorage.setItem("toplist", JSON.stringify(DATA)); } catch {} show(tab()); mine(); };
+
+  async function search(q){
+    const key = tab(), e = encodeURIComponent(q);
+    const get = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.json(); };
+    if (key === "music") return (await get(`https://itunes.apple.com/search?entity=album&limit=8&term=${e}`)).results
+      .map(a => [a.collectionName, a.artistName, a.artworkUrl100.replace("100x100", "400x400")]);
+    if (key === "books") return (await get(`https://openlibrary.org/search.json?limit=8&q=${e}`)).docs
+      .map(b => [b.title, b.author_name?.[0] || "", b.cover_i ? `https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg` : ""]);
+    const hint = key === "films" ? "film" : "video game";
+    const j = await get(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&gsrsearch=${e}%20${encodeURIComponent(hint)}&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any`);
+    return Object.values(j.query?.pages || {}).sort((a,b) => a.index - b.index)
+      .map(w => [w.title.replace(/ \(.*\)$/, ""), w.description || "", w.thumbnail?.source || ""]);
+  }
+
+  $("q").onkeydown = async ev => {
+    if (ev.key !== "Enter" || !$("q").value.trim()) return;
+    const key = tab(); $("res").textContent = "mencari…";
+    try {
+      const found = await search($("q").value.trim());
+      $("res").textContent = found.length ? "" : "Nggak ketemu, coba kata lain.";
+      for (const item of found){
+        const row = make("div", {className:"row"});
+        const add = make("button", {textContent:"+", onclick: () => { DATA[key].push([...item]); save(); }});
+        row.append(make("img", {src:item[2] || swatch(item[0]), alt:""}), make("span", {textContent:`${item[0]} (${item[1]})`, style:"flex:1"}), add);
+        $("res").append(row);
+      }
+    } catch { $("res").textContent = "Pencarian gagal. Cek internet, lalu coba lagi."; }
+  };
+
+  function mine(){
+    const arr = DATA[tab()];
+    $("mine").textContent = "";
+    arr.forEach((item, i) => {
+      const row = make("div", {className:"row"});
+      const field = n => make("input", {value:item[n], onchange: e => { item[n] = e.target.value; save(); }});
+      row.append(`${i+1}`, field(0), field(1),
+        make("button", {textContent:"↑", onclick: () => { if (i) { arr.splice(i-1, 0, ...arr.splice(i, 1)); save(); } }}),
+        make("button", {textContent:"×", onclick: () => { arr.splice(i, 1); save(); }}));
+      $("mine").append(row);
+    });
+  }
+  nav.addEventListener("click", () => { $("res").textContent = ""; $("q").value = ""; mine(); });
+  $("dl").onclick = () => {
+    const a = make("a", {href: URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 1)], {type:"application/json"})), download:"data.json"});
+    a.click();
+  };
+  mine();
+})();
+</script>
+</body>
+</html>
