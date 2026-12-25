@@ -21,21 +21,48 @@ nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;
 button{font:300 15px 'M PLUS 1 Code',monospace;background:none;color:var(--bg);border:0;border-radius:99px;padding:9px 14px;cursor:pointer}
 button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#years{max-width:1100px;margin:0 auto .5em;display:flex;flex-wrap:wrap;gap:.4em}
+#years button{font-size:1em;color:var(--ink);padding:0;background:none;opacity:.25}
+#years button[aria-pressed=true]{opacity:1}
 </style>
 </head>
 <body>
+<header id="years"></header>
 <main id="list"></main>
 <nav id="nav"></nav>
 <script>
 // EDIT DI SINI. Format: ["Judul", "Pembuat", "gambar (opsional)"]
 // Contoh gambar: "img/cover1.jpg"
-const DATA = {
+let DATA = {
   music: [["Blonde","Frank Ocean"],["In Rainbows","Radiohead"],["Vespertine","Björk"],["Discovery","Daft Punk"],["Currents","Tame Impala"],["Melodrama","Lorde"]],
   films: [["Spirited Away","Hayao Miyazaki"],["In the Mood for Love","Wong Kar-wai"],["Parasite","Bong Joon-ho"],["Lady Bird","Greta Gerwig"],["Perfect Blue","Satoshi Kon"],["Aftersun","Charlotte Wells"]],
   books: [["Bumi Manusia","Pramoedya Ananta Toer"],["Cantik Itu Luka","Eka Kurniawan"],["Kafka on the Shore","Haruki Murakami"],["The Bell Jar","Sylvia Plath"],["Laut Bercerita","Leila S. Chudori"],["The Stranger","Albert Camus"]],
   games: [["Journey","thatgamecompany"],["Hades","Supergiant Games"],["Celeste","Maddy Makes Games"],["Outer Wilds","Mobius Digital"],["Stardew Valley","ConcernedApe"],["A Space for the Unbound","Mojiken"]]
 };
 
+// semua tahun; list di atas masuk ke 2026
+const YEARS = {"2026": DATA};
+let year = "2026";
+const KINDS = Object.keys(DATA);
+function merge(o){
+  if (!o) return;
+  if (o.music) o = {"2026": o}; // data.json versi lama
+  Object.assign(YEARS, o);
+}
+function years(){
+  $("years").textContent = "";
+  for (const y of Object.keys(YEARS).sort()){
+    const b = document.createElement("button");
+    b.textContent = y; b.setAttribute("aria-pressed", y === year);
+    b.onclick = () => pick(y);
+    $("years").append(b);
+  }
+}
+function pick(y){
+  year = y; DATA = YEARS[y]; years();
+  show(nav.querySelector("[aria-pressed=true]")?.textContent || "music");
+  document.dispatchEvent(new Event("yearchange"));
+}
 const $ = id => document.getElementById(id);
 const list = $("list"), nav = $("nav");
 
@@ -82,9 +109,11 @@ for (const key of Object.keys(DATA)){
   b.textContent = key; b.onclick = () => show(key);
   nav.append(b);
 }
-show("music");
+pick(year);
 </script>
 <aside id="ed" hidden>
+  <div class="row"><input id="ny" inputmode="numeric" placeholder="tahun baru, misal 2027"><button id="addy">Tambah</button></div>
+  <button id="dely">Hapus tahun yang kosong ini</button>
   <input id="q" type="search" placeholder="cari judul, lalu Enter">
   <div id="res"></div>
   <div id="mine"></div>
@@ -103,14 +132,14 @@ show("music");
 (async () => {
   const EDIT = new URLSearchParams(location.search).has("edit");
   const tab = () => nav.querySelector("[aria-pressed=true]").textContent;
-  try { const r = await fetch("data.json", {cache:"no-store"}); if (r.ok) Object.assign(DATA, await r.json()); } catch {}
-  if (EDIT) try { Object.assign(DATA, JSON.parse(localStorage.getItem("toplist"))); } catch {}
-  show(tab());
+  try { const r = await fetch("data.json", {cache:"no-store"}); if (r.ok) merge(await r.json()); } catch {}
+  if (EDIT) try { merge(JSON.parse(localStorage.getItem("toplist"))); } catch {}
+  pick(Object.keys(YEARS).sort().pop());
   if (!EDIT) return;
   $("ed").hidden = false; document.body.classList.add("editing");
 
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
-  const save = () => { try { localStorage.setItem("toplist", JSON.stringify(DATA)); } catch {} show(tab()); mine(); };
+  const save = () => { try { localStorage.setItem("toplist", JSON.stringify(YEARS)); } catch {} show(tab()); mine(); };
 
   async function search(q){
     const key = tab(), e = encodeURIComponent(q);
@@ -154,9 +183,20 @@ show("music");
   }
   nav.addEventListener("click", () => { $("res").textContent = ""; $("q").value = ""; mine(); });
   $("dl").onclick = () => {
-    const a = make("a", {href: URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 1)], {type:"application/json"})), download:"data.json"});
+    const a = make("a", {href: URL.createObjectURL(new Blob([JSON.stringify(YEARS, null, 1)], {type:"application/json"})), download:"data.json"});
     a.click();
   };
+  $("addy").onclick = () => {
+    const y = $("ny").value.trim();
+    if (!/^\d{4}$/.test(y)) return;
+    YEARS[y] ||= Object.fromEntries(KINDS.map(k => [k, []]));
+    $("ny").value = ""; pick(y); save();
+  };
+  $("dely").onclick = () => {
+    if (Object.keys(YEARS).length < 2 || KINDS.some(k => DATA[k].length)) return;
+    delete YEARS[year]; pick(Object.keys(YEARS).sort().pop()); save();
+  };
+  document.addEventListener("yearchange", () => { $("res").textContent = ""; mine(); });
   mine();
 })();
 </script>
