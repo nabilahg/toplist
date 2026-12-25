@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,6 +30,7 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 .item{-webkit-tap-highlight-color:transparent}
 #years select:focus,#years select:focus-visible{outline:none}
 #years select{-webkit-tap-highlight-color:transparent}
+@media (max-width:420px){button{padding:9px 10px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -42,6 +43,7 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 let DATA = {
   music: [["Blonde","Frank Ocean"],["In Rainbows","Radiohead"],["Vespertine","Björk"],["Discovery","Daft Punk"],["Currents","Tame Impala"],["Melodrama","Lorde"]],
   films: [["Spirited Away","2001"],["In the Mood for Love","2000"],["Parasite","2019"],["Lady Bird","2017"],["Perfect Blue","1997"],["Aftersun","2022"]],
+  series: [],
   books: [["Bumi Manusia","Pramoedya Ananta Toer"],["Cantik Itu Luka","Eka Kurniawan"],["Kafka on the Shore","Haruki Murakami"],["The Bell Jar","Sylvia Plath"],["Laut Bercerita","Leila S. Chudori"],["The Stranger","Albert Camus"]],
   games: [["Journey","thatgamecompany"],["Hades","Supergiant Games"],["Celeste","Maddy Makes Games"],["Outer Wilds","Mobius Digital"],["Stardew Valley","ConcernedApe"],["A Space for the Unbound","Mojiken"]]
 };
@@ -54,10 +56,11 @@ function merge(o){
   if (!o) return;
   if (o.music) o = {"2026": o}; // data.json versi lama
   Object.assign(YEARS, o);
+  for (const y of Object.values(YEARS)) for (const k of KINDS) y[k] ||= [];
 }
 function years(){
   const sel = document.createElement("select");
-  sel.setAttribute("aria-label", "Pilih tahun");
+  sel.setAttribute("aria-label", "Choose year");
   for (const y of Object.keys(YEARS).sort()) sel.add(new Option(y, y, false, y === year));
   sel.onchange = () => pick(sel.value);
   $("years").replaceChildren(sel);
@@ -91,7 +94,7 @@ list.onpointerleave = e => {
 const yearOf = t => String(t).match(/\b(19|20)\d\d\b/)?.[0] || "";
 function label(key, title, by){
   if (key === "games" || !by) return title;
-  if (key === "films") return yearOf(by) ? `${title} (${yearOf(by)})` : title;
+  if (key === "films" || key === "series") return yearOf(by) ? `${title} (${yearOf(by)})` : title;
   return `${title} by ${by}`;
 }
 function show(key){
@@ -122,9 +125,9 @@ for (const key of Object.keys(DATA)){
 pick(year);
 </script>
 <aside id="ed" hidden>
-  <div class="row"><input id="ny" inputmode="numeric" placeholder="tahun baru, misal 2027"><button id="addy">Tambah</button></div>
-  <button id="dely">Hapus tahun yang kosong ini</button>
-  <input id="q" type="search" placeholder="cari judul, lalu Enter">
+  <div class="row"><input id="ny" inputmode="numeric" placeholder="new year, e.g. 2027"><button id="addy">Add</button></div>
+  <button id="dely">Delete this empty year</button>
+  <input id="q" type="search" placeholder="search a title, then press Enter">
   <div id="res"></div>
   <div id="mine"></div>
   <button id="dl">Download data.json</button>
@@ -158,25 +161,25 @@ pick(year);
       .map(a => [a.collectionName, a.artistName, a.artworkUrl100.replace("100x100", "400x400")]);
     if (key === "books") return (await get(`https://openlibrary.org/search.json?limit=8&q=${e}`)).docs
       .map(b => [b.title, b.author_name?.[0] || "", b.cover_i ? `https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg` : ""]);
-    const hint = key === "films" ? "film" : "video game";
+    const hint = key === "films" ? "film" : key === "series" ? "television series" : "video game";
     const j = await get(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&gsrsearch=${e}%20${encodeURIComponent(hint)}&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any`);
     return Object.values(j.query?.pages || {}).sort((a,b) => a.index - b.index)
-      .map(w => [w.title.replace(/ \(.*\)$/, ""), key === "films" ? yearOf(w.description) || yearOf(w.title) : "", w.thumbnail?.source || ""]);
+      .map(w => [w.title.replace(/ \(.*\)$/, ""), key === "films" || key === "series" ? yearOf(w.description) || yearOf(w.title) : "", w.thumbnail?.source || ""]);
   }
 
   $("q").onkeydown = async ev => {
     if (ev.key !== "Enter" || !$("q").value.trim()) return;
-    const key = tab(); $("res").textContent = "mencari…";
+    const key = tab(); $("res").textContent = "Searching…";
     try {
       const found = await search($("q").value.trim());
-      $("res").textContent = found.length ? "" : "Nggak ketemu, coba kata lain.";
+      $("res").textContent = found.length ? "" : "No results. Try another title.";
       for (const item of found){
         const row = make("div", {className:"row"});
         const add = make("button", {textContent:"+", onclick: () => { DATA[key].push([...item]); save(); }});
         row.append(make("img", {src:item[2] || swatch(item[0]), alt:""}), make("span", {textContent: item[1] ? `${item[0]} (${item[1]})` : item[0], style:"flex:1"}), add);
         $("res").append(row);
       }
-    } catch { $("res").textContent = "Pencarian gagal. Cek internet, lalu coba lagi."; }
+    } catch { $("res").textContent = "Search failed. Check your connection and try again."; }
   };
 
   function mine(){
