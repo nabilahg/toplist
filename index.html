@@ -28,6 +28,8 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 *{-webkit-tap-highlight-color:rgba(180,180,180,.25)}
 .item:focus,.item:focus-visible{outline:none}
 .item{-webkit-tap-highlight-color:transparent}
+#years select:focus,#years select:focus-visible{outline:none}
+#years select{-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -39,7 +41,7 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 // Contoh gambar: "img/cover1.jpg"
 let DATA = {
   music: [["Blonde","Frank Ocean"],["In Rainbows","Radiohead"],["Vespertine","Björk"],["Discovery","Daft Punk"],["Currents","Tame Impala"],["Melodrama","Lorde"]],
-  films: [["Spirited Away","Hayao Miyazaki"],["In the Mood for Love","Wong Kar-wai"],["Parasite","Bong Joon-ho"],["Lady Bird","Greta Gerwig"],["Perfect Blue","Satoshi Kon"],["Aftersun","Charlotte Wells"]],
+  films: [["Spirited Away","2001"],["In the Mood for Love","2000"],["Parasite","2019"],["Lady Bird","2017"],["Perfect Blue","1997"],["Aftersun","2022"]],
   books: [["Bumi Manusia","Pramoedya Ananta Toer"],["Cantik Itu Luka","Eka Kurniawan"],["Kafka on the Shore","Haruki Murakami"],["The Bell Jar","Sylvia Plath"],["Laut Bercerita","Leila S. Chudori"],["The Stranger","Albert Camus"]],
   games: [["Journey","thatgamecompany"],["Hades","Supergiant Games"],["Celeste","Maddy Makes Games"],["Outer Wilds","Mobius Digital"],["Stardew Valley","ConcernedApe"],["A Space for the Unbound","Mojiken"]]
 };
@@ -86,6 +88,12 @@ list.onpointerleave = e => {
   if (e.pointerType === "mouse") list.querySelector(".pop")?.classList.remove("pop");
 };
 
+const yearOf = t => String(t).match(/\b(19|20)\d\d\b/)?.[0] || "";
+function label(key, title, by){
+  if (key === "games" || !by) return title;
+  if (key === "films") return yearOf(by) ? `${title} (${yearOf(by)})` : title;
+  return `${title} by ${by}`;
+}
 function show(key){
   list.textContent = "";
   DATA[key].forEach(([title, by, img], i) => {
@@ -96,7 +104,7 @@ function show(key){
     const num = document.createElement("sup");
     num.textContent = i + 1;
     el.append(pic, num);
-    el.append(by ? `${title} by ${by}` : title);
+    el.append(label(key, title, by));
     el.onpointermove = e => { if (e.pointerType === "mouse") pop(el); };
     el.onclick = () => pop(el);
     el.onfocus = () => pop(el);
@@ -153,7 +161,7 @@ pick(year);
     const hint = key === "films" ? "film" : "video game";
     const j = await get(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&gsrsearch=${e}%20${encodeURIComponent(hint)}&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any`);
     return Object.values(j.query?.pages || {}).sort((a,b) => a.index - b.index)
-      .map(w => [w.title.replace(/ \(.*\)$/, ""), w.description || "", w.thumbnail?.source || ""]);
+      .map(w => [w.title.replace(/ \(.*\)$/, ""), key === "films" ? yearOf(w.description) || yearOf(w.title) : "", w.thumbnail?.source || ""]);
   }
 
   $("q").onkeydown = async ev => {
@@ -165,7 +173,7 @@ pick(year);
       for (const item of found){
         const row = make("div", {className:"row"});
         const add = make("button", {textContent:"+", onclick: () => { DATA[key].push([...item]); save(); }});
-        row.append(make("img", {src:item[2] || swatch(item[0]), alt:""}), make("span", {textContent:`${item[0]} (${item[1]})`, style:"flex:1"}), add);
+        row.append(make("img", {src:item[2] || swatch(item[0]), alt:""}), make("span", {textContent: item[1] ? `${item[0]} (${item[1]})` : item[0], style:"flex:1"}), add);
         $("res").append(row);
       }
     } catch { $("res").textContent = "Pencarian gagal. Cek internet, lalu coba lagi."; }
@@ -177,7 +185,7 @@ pick(year);
     arr.forEach((item, i) => {
       const row = make("div", {className:"row"});
       const field = n => make("input", {value:item[n], onchange: e => { item[n] = e.target.value; save(); }});
-      row.append(`${i+1}`, field(0), field(1),
+      row.append(`${i+1}`, field(0), ...(tab() === "games" ? [] : [field(1)]),
         make("button", {textContent:"↑", onclick: () => { if (i) { arr.splice(i-1, 0, ...arr.splice(i, 1)); save(); } }}),
         make("button", {textContent:"×", onclick: () => { arr.splice(i, 1); save(); }}));
       $("mine").append(row);
