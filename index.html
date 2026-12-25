@@ -14,7 +14,9 @@ main{max-width:1100px;margin:auto;text-align:justify}
 .thumb{display:inline-block;width:.85em;height:.85em;object-fit:cover;vertical-align:-.08em;margin-right:.1em;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
 sup{font-size:.55em;line-height:0}
 .thumb{transition:width .35s cubic-bezier(.3,1.6,.5,1),height .35s cubic-bezier(.3,1.6,.5,1)}
-.item.pop .thumb{width:2.4em;height:2.4em;vertical-align:middle;margin:0 .15em}
+.item{transition:font-size .35s cubic-bezier(.3,1.6,.5,1),opacity .25s}
+.item.pop{font-size:1.5em}
+.item.pop .thumb{width:1.6em;height:1.6em;vertical-align:middle;margin:0 .15em}
 @keyframes in{from{opacity:0;filter:blur(8px)}}
 nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:var(--ink);padding:5px;border-radius:99px;z-index:3}
 button{font:400 15px Helvetica,'Helvetica Neue',Arial,sans-serif;background:none;color:var(--bg);border:0;border-radius:99px;padding:9px 14px;cursor:pointer}
@@ -22,6 +24,8 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #years{max-width:1100px;margin:0 auto .5em}
 #years select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+:focus,:focus-visible{outline:2px solid #ccc;outline-offset:3px}
+*{-webkit-tap-highlight-color:rgba(180,180,180,.25)}
 </style>
 </head>
 <body>
