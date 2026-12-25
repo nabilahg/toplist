@@ -40,13 +40,7 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 <script>
 // EDIT DI SINI. Format: ["Judul", "Pembuat", "gambar (opsional)"]
 // Contoh gambar: "img/cover1.jpg"
-let DATA = {
-  music: [["Blonde","Frank Ocean"],["In Rainbows","Radiohead"],["Vespertine","Björk"],["Discovery","Daft Punk"],["Currents","Tame Impala"],["Melodrama","Lorde"]],
-  films: [["Spirited Away","2001"],["In the Mood for Love","2000"],["Parasite","2019"],["Lady Bird","2017"],["Perfect Blue","1997"],["Aftersun","2022"]],
-  series: [],
-  books: [["Bumi Manusia","Pramoedya Ananta Toer"],["Cantik Itu Luka","Eka Kurniawan"],["Kafka on the Shore","Haruki Murakami"],["The Bell Jar","Sylvia Plath"],["Laut Bercerita","Leila S. Chudori"],["The Stranger","Albert Camus"]],
-  games: [["Journey","thatgamecompany"],["Hades","Supergiant Games"],["Celeste","Maddy Makes Games"],["Outer Wilds","Mobius Digital"],["Stardew Valley","ConcernedApe"],["A Space for the Unbound","Mojiken"]]
-};
+let DATA = { music: [], films: [], series: [], books: [], games: [] };
 
 // semua tahun; list di atas masuk ke 2026
 const YEARS = {"2026": DATA};
@@ -122,7 +116,6 @@ for (const key of Object.keys(DATA)){
   b.textContent = key; b.onclick = () => show(key);
   nav.append(b);
 }
-pick(year);
 </script>
 <aside id="ed" hidden>
   <div class="row"><input id="ny" inputmode="numeric" placeholder="new year, e.g. 2027"><button id="addy">Add</button></div>
