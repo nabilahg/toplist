@@ -24,7 +24,8 @@ button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #years{max-width:1100px;margin:0 auto .5em}
 #years select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none}
-:focus,:focus-visible{outline:2px solid #ccc;outline-offset:3px}
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:2px solid #ccc;outline-offset:3px}
 *{-webkit-tap-highlight-color:rgba(180,180,180,.25)}
 .item:focus,.item:focus-visible{outline:none}
 .item{-webkit-tap-highlight-color:transparent}
